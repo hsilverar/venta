@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16
+    container_name: ventas_postgres
+    environment:
+      POSTGRES_DB: ventas
+      POSTGRES_USER: ventas_user
+      POSTGRES_PASSWORD: ventas_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ventas_user -d ventas"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: ventas_api
+    environment:
+      DATABASE_URL: postgresql://ventas_user:ventas_pass@db:5432/ventas
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
